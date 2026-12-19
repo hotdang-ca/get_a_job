@@ -48,5 +48,6 @@ app.*.map.json
 lib/core/constants.dart
 .env
 supabase/.env
+supabase/.env.local
 supabase/.branches
 supabase/.temp
