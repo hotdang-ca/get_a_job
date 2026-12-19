@@ -20,7 +20,7 @@ A minimalist Flutter web application for tracking job applications with AI-power
 
 - Flutter SDK (3.24.5 or later)
 - Supabase account
-- OpenAI API key
+- Gemini API key
 
 ### Installation
 
@@ -47,7 +47,7 @@ flutter pub get
 cd supabase
 supabase login
 supabase link --project-ref YOUR_PROJECT_REF
-supabase secrets set OPENAI_API_KEY=your-openai-key
+supabase secrets set GEMINI_API_KEY=your-gemini-key
 supabase functions deploy generate-cover-letter
 ```
 
@@ -81,14 +81,14 @@ vercel --prod
 ## Security
 
 - ✅ Supabase credentials are safe to expose (protected by RLS)
-- ✅ OpenAI API key is stored securely in Supabase Edge Functions
+- ✅ Gemini API key is stored securely in Supabase Edge Functions
 - ✅ `lib/core/constants.dart` is gitignored to prevent accidental commits
 
 ## Tech Stack
 
 - **Frontend**: Flutter Web/iOS/Android/macOS/Windows
 - **Backend**: Supabase (PostgreSQL + Storage)
-- **AI**: OpenAI API (via Supabase Edge Functions)
+- **AI**: Google Gemini API (via Supabase Edge Functions)
 - **State Management**: BLoC Pattern
 - **Theme**: Custom minimalist design with Inter font
 

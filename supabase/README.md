@@ -6,7 +6,7 @@ This directory contains Supabase Edge Functions for the Get A Job application.
 
 ### generate-cover-letter
 
-Proxies OpenAI API requests to keep the API key secure on the server side.
+Proxies Gemini API requests to keep the API key secure on the server side. It uses the `gemini-3.5-flash-lite` model.
 
 ## Deployment
 
@@ -25,9 +25,9 @@ supabase login
 supabase link --project-ref YOUR_PROJECT_REF
 ```
 
-4. Set the OpenAI API key as a secret:
+4. Set the Gemini API key as a secret:
 ```bash
-supabase secrets set OPENAI_API_KEY=your-openai-api-key-here
+supabase secrets set GEMINI_API_KEY=your-gemini-api-key-here
 ```
 
 5. Deploy the function:
@@ -49,8 +49,10 @@ supabase functions serve generate-cover-letter --env-file ./supabase/.env.local
 
 3. Create `.env.local` with:
 ```
-OPENAI_API_KEY=your-openai-api-key-here
+GEMINI_API_KEY=your-gemini-api-key-here
 ```
+
+`supabase/.env.local` is gitignored. Do not commit it.
 
 ## Usage
 
