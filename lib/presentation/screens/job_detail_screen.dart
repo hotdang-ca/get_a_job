@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:file_picker/file_picker.dart';
@@ -29,24 +29,24 @@ class JobDetailScreen extends StatefulWidget {
 class _JobDetailScreenState extends State<JobDetailScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _titleController;
-  FocusNode _titleFocusNode = FocusNode();
+  final FocusNode _titleFocusNode = FocusNode();
 
   late TextEditingController _companyController;
-  FocusNode _companyFocusNode = FocusNode();
+  final FocusNode _companyFocusNode = FocusNode();
 
   late TextEditingController _locationController;
-  FocusNode _locationFocusNode = FocusNode();
+  final FocusNode _locationFocusNode = FocusNode();
 
   late TextEditingController _payRangeController;
-  FocusNode _payRangeFocusNode = FocusNode();
+  final FocusNode _payRangeFocusNode = FocusNode();
 
   late TextEditingController _descriptionController;
-  FocusNode _descriptionFocusNode = FocusNode();
+  final FocusNode _descriptionFocusNode = FocusNode();
 
-  FocusNode _statusFocusNode = FocusNode();
-  FocusNode _sourceFocusNode = FocusNode();
-  FocusNode _createdAtFocusNode = FocusNode();
-  FocusNode _closingDateFocusNode = FocusNode();
+  final FocusNode _statusFocusNode = FocusNode();
+  final FocusNode _sourceFocusNode = FocusNode();
+  final FocusNode _createdAtFocusNode = FocusNode();
+  final FocusNode _closingDateFocusNode = FocusNode();
 
   late JobStatus _status;
   late JobSource _source;
@@ -195,6 +195,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       await guestService.incrementGenerationCount();
     }
 
+    if (!mounted) return;
     context.read<JobBloc>().add(GenerateCoverLetter(job));
   }
 
@@ -205,6 +206,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         builder: (context) => const ResumesDialog(),
       );
 
+      if (!mounted) return;
       if (url != null) {
         setState(() {
           _resumeUrl = url;
@@ -223,6 +225,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       withData: true, // Important for Web
     );
 
+    if (!mounted) return;
     if (result != null) {
       final file = result.files.single;
       if (file.bytes != null) {
@@ -503,7 +506,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                     color: Theme.of(context)
                         .colorScheme
                         .surfaceContainerHighest
-                        .withOpacity(0.3),
+                        .withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                         color: Theme.of(context).colorScheme.outlineVariant),
@@ -674,7 +677,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       const SizedBox(height: 16),
       DropdownButtonFormField<JobSource>(
         focusNode: _sourceFocusNode,
-        value: _source,
+        initialValue: _source,
         decoration: const InputDecoration(labelText: 'Source'),
         items: _sources
             .map((s) => DropdownMenuItem(value: s, child: Text(s.displayName)))
@@ -686,7 +689,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       const SizedBox(height: 16),
       DropdownButtonFormField<JobStatus>(
         focusNode: _statusFocusNode,
-        value: _status,
+        initialValue: _status,
         decoration: const InputDecoration(labelText: 'Status'),
         items: _statuses
             .map((s) => DropdownMenuItem(value: s, child: Text(s.displayName)))

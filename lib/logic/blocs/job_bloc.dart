@@ -18,6 +18,7 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     on<GenerateCoverLetter>(_onGenerateCoverLetter);
     on<ReorderJob>(_onReorderJob);
     on<ClearJobState>(_onClearJobState);
+    on<JobSearched>(_onJobSearched);
   }
 
   Future<void> _onLoadJobs(LoadJobs event, Emitter<JobState> emit) async {
@@ -26,7 +27,8 @@ class JobBloc extends Bloc<JobEvent, JobState> {
       final jobs = await _jobRepository.getJobs();
       emit(state.copyWith(
         status: JobLoadingStatus.success,
-        jobs: jobs,
+        allJobs: jobs,
+        jobs: _filterJobs(jobs, state.searchText),
       ));
     } catch (e) {
       emit(state.copyWith(
@@ -129,7 +131,9 @@ class JobBloc extends Bloc<JobEvent, JobState> {
   }
 
   Future<void> _onReorderJob(ReorderJob event, Emitter<JobState> emit) async {
-    final currentJobs = List<Job>.from(state.jobs);
+    // Reorder against the full list so a search filter never changes saved
+    // positions or hides jobs from the column.
+    final currentJobs = List<Job>.from(state.allJobs);
     final job = event.job;
     final JobStatus newStatus =
         event.newStatus; // Ensure newStatus is JobStatus
@@ -161,7 +165,10 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     final otherJobs = currentJobs.where((j) => j.status != newStatus).toList();
     final newGlobalList = [...otherJobs, ...updatedStatusJobs];
 
-    emit(state.copyWith(jobs: newGlobalList));
+    emit(state.copyWith(
+      allJobs: newGlobalList,
+      jobs: _filterJobs(newGlobalList, state.searchText),
+    ));
 
     // Persist changes
     try {
@@ -207,5 +214,23 @@ class JobBloc extends Bloc<JobEvent, JobState> {
       isUploading: false,
       isGenerating: false,
     ));
+  }
+
+  void _onJobSearched(JobSearched event, Emitter<JobState> emit) {
+    emit(state.copyWith(
+      searchText: event.searchText,
+      jobs: _filterJobs(state.allJobs, event.searchText),
+    ));
+  }
+
+  List<Job> _filterJobs(List<Job> jobs, String? searchText) {
+    final search = (searchText ?? '').trim().toLowerCase();
+    if (search.isEmpty) return jobs;
+
+    return jobs.where((job) {
+      return (job.company ?? '').toLowerCase().contains(search) ||
+          job.title.toLowerCase().contains(search) ||
+          (job.location ?? '').toLowerCase().contains(search);
+    }).toList();
   }
 }

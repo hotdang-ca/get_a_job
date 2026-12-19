@@ -42,7 +42,7 @@ serve(async (req) => {
                 'Authorization': `Bearer ${OPENAI_API_KEY}`,
             },
             body: JSON.stringify({
-                model: 'gpt-5',
+                model: 'gpt-6.2-sol',
                 input: [
                     {
                         role: 'system',
@@ -66,7 +66,7 @@ serve(async (req) => {
 
         const data = await response.json()
 
-        // Parse GPT-5 response
+        // Parse GPT-6.2 Sol response
         const message = data.output?.find((o: any) => o.type === 'message')
         const content = message?.content?.find((c: any) => c.type === 'output_text')
 
