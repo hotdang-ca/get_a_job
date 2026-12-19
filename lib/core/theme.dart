@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
@@ -28,11 +28,9 @@ class AppTheme {
         primary: _lightPrimary,
         secondary: _lightSecondary,
         surface: _lightSurface,
-        background: _lightBackground,
         onPrimary: Colors.white,
         onSecondary: Colors.white,
         onSurface: _lightText,
-        onBackground: _lightText,
         outline: _lightBorder,
       ),
 
@@ -198,11 +196,9 @@ class AppTheme {
         primary: _darkPrimary,
         secondary: _darkSecondary,
         surface: _darkSurface,
-        background: _darkBackground,
         onPrimary: _darkBackground,
         onSecondary: _darkBackground,
         onSurface: _darkText,
-        onBackground: _darkText,
         outline: _darkBorder,
       ),
 

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../logic/blocs/job_bloc.dart';
@@ -31,6 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String? _searchText;
   late TextEditingController _searchController;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -39,11 +41,26 @@ class _HomeScreenState extends State<HomeScreen> {
     _searchText = '';
     _searchController = TextEditingController(text: _searchText ?? '');
     _searchController.addListener(searchTextDidChange);
+
+    // Clear any search text left in the bloc from a previous session.
+    context.read<JobBloc>().add(const JobSearched(''));
+  }
+
+  @override
+  void didUpdateWidget(HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isGuestMode != widget.isGuestMode) {
+      // Auth mode changed (for example sign in or sign out): clear the search.
+      _searchDebounce?.cancel();
+      _searchController.text = '';
+      context.read<JobBloc>().add(const JobSearched(''));
+    }
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _searchDebounce?.cancel();
     _searchController.removeListener(searchTextDidChange);
     _searchController.dispose();
 
@@ -51,9 +68,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void searchTextDidChange() {
-    final String searchText = _searchController.text;
-    final jobBloc = context.read<JobBloc>();
-    jobBloc.add(JobSearched(searchText));
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted) return;
+      final String searchText = _searchController.text;
+      context.read<JobBloc>().add(JobSearched(searchText));
+    });
   }
 
   @override
@@ -61,9 +81,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          const Text('Get A Job'),
-          Spacer(),
+          const Flexible(
+            child: Text('Get A Job', overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: 12),
           Expanded(
+            flex: 2,
             child: TextFormField(
               controller: _searchController,
               decoration: InputDecoration(
@@ -71,12 +94,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.search,
                     color: Theme.of(context).colorScheme.primary.withAlpha(125),
                   ),
-                  suffix: IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                      }),
-                  labelText: 'Search Job Titles / Company'),
+                  suffix: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _searchController,
+                    builder: (context, value, child) {
+                      if (value.text.isEmpty) return const SizedBox.shrink();
+                      return IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                        },
+                      );
+                    },
+                  ),
+                  labelText: 'Search title, company, or location'),
             ),
           ),
         ]),
@@ -103,13 +134,14 @@ class _HomeScreenState extends State<HomeScreen> {
               tooltip: 'Refresh',
             ),
           if (!widget.isGuestMode)
-            IconButton(
-              icon: const Icon(Icons.logout),
-              onPressed: () {
-                context.read<AuthBloc>().add(const AuthSignOutRequested());
-              },
-              tooltip: 'Sign Out',
-            ),
+                            IconButton(
+                  icon: const Icon(Icons.logout),
+                  onPressed: () {
+                    context.read<JobBloc>().add(const JobSearched(''));
+                    context.read<AuthBloc>().add(const AuthSignOutRequested());
+                  },
+                  tooltip: 'Sign Out',
+                ),
         ],
       ),
       body: Column(
@@ -139,6 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   TextButton(
                     onPressed: () {
+                      context.read<JobBloc>().add(const JobSearched(''));
                       context
                           .read<AuthBloc>()
                           .add(const AuthSignOutRequested());
@@ -161,6 +194,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   return Center(child: Text('Error: ${state.errorMessage}'));
                 }
 
+                final isFiltering =
+                    (state.searchText ?? '').trim().isNotEmpty;
+                if (isFiltering &&
+                    state.status == JobLoadingStatus.success &&
+                    state.jobs.isEmpty) {
+                  return const Center(
+                    child: Text('No jobs match your search.'),
+                  );
+                }
+
                 return Scrollbar(
                   controller: _scrollController,
                   thumbVisibility: true,
@@ -176,7 +219,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           .toList();
 
                       return DragTarget<Job>(
-                        onAccept: (job) {
+                        onWillAcceptWithDetails: (details) => !isFiltering,
+                        onAcceptWithDetails: (details) {
+                          final job = details.data;
                           if (job.status != status) {
                             final updatedJob = job.copyWith(status: status);
                             context.read<JobBloc>().add(UpdateJob(updatedJob));
@@ -205,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ? Theme.of(context)
                                       .colorScheme
                                       .primaryContainer
-                                      .withOpacity(0.3)
+                                      .withValues(alpha: 0.3)
                                   : Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
@@ -263,12 +308,28 @@ class _HomeScreenState extends State<HomeScreen> {
                                         const SizedBox(height: 16),
                                     itemBuilder: (context, index) {
                                       final job = jobsInStatus[index];
+                                      if (isFiltering) {
+                                        // Drag is off while filtering so saved
+                                        // positions stay correct.
+                                        return JobCard(
+                                          job: job,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    JobDetailScreen(job: job),
+                                              ),
+                                            );
+                                          },
+                                        );
+                                      }
                                       return DragTarget<Job>(
-                                        onWillAccept: (incomingJob) {
-                                          return incomingJob != null &&
-                                              incomingJob.id != job.id;
+                                        onWillAcceptWithDetails: (details) {
+                                          return details.data.id != job.id;
                                         },
-                                        onAccept: (incomingJob) {
+                                        onAcceptWithDetails: (details) {
+                                          final incomingJob = details.data;
                                           context.read<JobBloc>().add(
                                                 ReorderJob(
                                                   job: incomingJob,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_a_job/data/repositories/auth_repository.dart';
 import 'package:get_a_job/logic/blocs/auth_bloc.dart';

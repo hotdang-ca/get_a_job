@@ -7,6 +7,7 @@ A minimalist Flutter web application for tracking job applications with AI-power
 - 🔐 **Authentication**: Secure sign-in with Supabase Auth
 - 🚀 **Guest Mode**: Try the app with limited features (1 job, 1 AI generation)
 - 📋 Kanban board for job tracking
+- 🔍 Search jobs by title, company, or location
 - 🎨 Minimalist design with dark/light mode
 - 📄 Resume upload to Supabase Storage
 - 🤖 AI-powered cover letter generation (OpenAI)

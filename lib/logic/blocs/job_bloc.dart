@@ -27,7 +27,8 @@ class JobBloc extends Bloc<JobEvent, JobState> {
       final jobs = await _jobRepository.getJobs();
       emit(state.copyWith(
         status: JobLoadingStatus.success,
-        jobs: jobs,
+        allJobs: jobs,
+        jobs: _filterJobs(jobs, state.searchText),
       ));
     } catch (e) {
       emit(state.copyWith(
@@ -130,7 +131,9 @@ class JobBloc extends Bloc<JobEvent, JobState> {
   }
 
   Future<void> _onReorderJob(ReorderJob event, Emitter<JobState> emit) async {
-    final currentJobs = List<Job>.from(state.jobs);
+    // Reorder against the full list so a search filter never changes saved
+    // positions or hides jobs from the column.
+    final currentJobs = List<Job>.from(state.allJobs);
     final job = event.job;
     final JobStatus newStatus =
         event.newStatus; // Ensure newStatus is JobStatus
@@ -162,7 +165,10 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     final otherJobs = currentJobs.where((j) => j.status != newStatus).toList();
     final newGlobalList = [...otherJobs, ...updatedStatusJobs];
 
-    emit(state.copyWith(jobs: newGlobalList));
+    emit(state.copyWith(
+      allJobs: newGlobalList,
+      jobs: _filterJobs(newGlobalList, state.searchText),
+    ));
 
     // Persist changes
     try {
@@ -210,29 +216,21 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     ));
   }
 
-  Future<void> _onJobSearched(JobSearched event, Emitter<JobState> emit) async {
-    final jobs = await _jobRepository.getJobs();
-    final searchText = event.searchText.trim().toLowerCase();
-
-    if (searchText.isEmpty) {
-      emit(state.copyWith(jobs: jobs));
-    }
-
-    final List<Job> jobsToReturn = [];
-    emit(state.copyWith(status: JobLoadingStatus.loading));
-    for (final job in jobs) {
-      if ((job.company ?? '').toLowerCase().contains(searchText)) {
-        jobsToReturn.add(job);
-      } else if (job.title.toLowerCase().contains(searchText)) {
-        jobsToReturn.add(job);
-      } else if ((job.location ?? '').toLowerCase().contains(searchText)) {
-        jobsToReturn.add(job);
-      }
-    }
-
+  void _onJobSearched(JobSearched event, Emitter<JobState> emit) {
     emit(state.copyWith(
-      status: JobLoadingStatus.success,
-      jobs: jobsToReturn,
+      searchText: event.searchText,
+      jobs: _filterJobs(state.allJobs, event.searchText),
     ));
+  }
+
+  List<Job> _filterJobs(List<Job> jobs, String? searchText) {
+    final search = (searchText ?? '').trim().toLowerCase();
+    if (search.isEmpty) return jobs;
+
+    return jobs.where((job) {
+      return (job.company ?? '').toLowerCase().contains(search) ||
+          job.title.toLowerCase().contains(search) ||
+          (job.location ?? '').toLowerCase().contains(search);
+    }).toList();
   }
 }
