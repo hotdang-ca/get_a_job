@@ -292,8 +292,12 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       body: BlocListener<JobBloc, JobState>(
         listener: (context, state) {
           if (state.lastUploadedResumeUrl != null) {
+            final resumeUrl = state.lastUploadedResumeUrl!;
+            // Clear the one-time value first, so later state changes do not
+            // run this block again (it calls _saveJob, which emits more state).
+            context.read<JobBloc>().add(const ClearJobState());
             setState(() {
-              _resumeUrl = state.lastUploadedResumeUrl;
+              _resumeUrl = resumeUrl;
             });
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Resume uploaded successfully!')),
@@ -303,8 +307,11 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             _saveJob();
           }
           if (state.lastGeneratedCoverLetter != null) {
+            final coverLetter = state.lastGeneratedCoverLetter!;
+            // Clear the one-time value so the snackbar shows only once.
+            context.read<JobBloc>().add(const ClearJobState());
             setState(() {
-              _coverLetter = state.lastGeneratedCoverLetter;
+              _coverLetter = coverLetter;
             });
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(

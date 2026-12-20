@@ -183,4 +183,38 @@ void main() {
     expect(cleared.lastGeneratedCoverLetter, isNull);
     expect(cleared.searchText, isNull);
   });
+
+  test('UploadResume sets the url and ClearJobState removes it', () async {
+    bloc.add(UploadResume(
+      jobId: '1',
+      fileBytes: Uint8List.fromList([1, 2, 3]),
+      fileName: 'resume.pdf',
+    ));
+    final uploaded = await bloc.stream.firstWhere(
+        (s) => s.lastUploadedResumeUrl != null);
+    expect(uploaded.lastUploadedResumeUrl, 'https://example.com/resume.pdf');
+
+    bloc.add(const ClearJobState());
+    final cleared = await bloc.stream.firstWhere(
+        (s) => s.lastUploadedResumeUrl == null);
+    expect(cleared.lastUploadedResumeUrl, isNull);
+    expect(cleared.jobs.length, 3);
+  });
+
+  test('later LoadJobs does not bring back a cleared upload url', () async {
+    bloc.add(UploadResume(
+      jobId: '1',
+      fileBytes: Uint8List.fromList([1, 2, 3]),
+      fileName: 'resume.pdf',
+    ));
+    await bloc.stream.firstWhere((s) => s.lastUploadedResumeUrl != null);
+
+    bloc.add(const ClearJobState());
+    await bloc.stream.firstWhere((s) => s.lastUploadedResumeUrl == null);
+
+    bloc.add(LoadJobs());
+    final reloaded = await bloc.stream.firstWhere(
+        (s) => s.status == JobLoadingStatus.success);
+    expect(reloaded.lastUploadedResumeUrl, isNull);
+  });
 }
